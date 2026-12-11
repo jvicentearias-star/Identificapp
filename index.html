@@ -22,6 +22,7 @@
 
     <nav class="nav" aria-label="Respaldo de identidad">
       <button type="button" data-view="vault" aria-pressed="true" aria-controls="vault">Mi bóveda</button>
+      <button type="button" data-view="federation" aria-pressed="false" aria-controls="federation">Red Federada de Verificación</button>
       <button type="button" data-view="prepare" aria-pressed="false" aria-controls="prepare">Respaldo en archivo</button>
       <button type="button" data-view="recover" aria-pressed="false" aria-controls="recover">Abrir archivo</button>
       <button type="button" data-view="verify" aria-pressed="false" aria-controls="verify">Verificar constancia</button>
@@ -64,6 +65,83 @@
         <h2>Accede desde un equipo prestado</h2>
         <p>Confirma tu correo al crear la cuenta. Para entrar después, usa tu correo y tu contraseña. Si usas un equipo prestado, cierra sesión al terminar.</p>
       </aside>
+    </section>
+
+    <section id="federation" aria-labelledby="federation-title" hidden>
+      <header class="federation-heading">
+        <div>
+          <h2 id="federation-title">Red Federada de Verificación</h2>
+          <p>Comparte con una institución un dato acreditado para un trámite concreto.</p>
+        </div>
+        <button type="button" class="secondary" id="federation-demo" aria-pressed="false">Probar con datos ficticios</button>
+      </header>
+      <p class="federation-mode" id="federation-mode" role="status"></p>
+      <button type="button" class="primary" id="federation-login" hidden>Ir a mi bóveda para iniciar sesión</button>
+      <div class="layout" id="federation-workflow" hidden>
+        <section class="panel" aria-labelledby="institution-title" id="federation-institution">
+          <h3 id="institution-title">Institución</h3>
+          <p id="institution-name" class="hint"></p>
+          <form id="institution-form">
+            <label>Dato solicitado
+              <select name="scope" required>
+                <option value="adult">Mayoría de edad (18 años o más)</option>
+                <option value="municipality">Municipio de residencia</option>
+                <option value="address">Domicilio comprobado</option>
+              </select>
+            </label>
+            <label>Motivo de la solicitud
+              <select name="purpose" required>
+                <option value="identity">Verificar identidad para un trámite</option>
+                <option value="replacement">Apoyar la reposición de una identificación</option>
+                <option value="address">Comprobar domicilio</option>
+              </select>
+            </label>
+            <button type="submit" class="primary">Generar folio</button>
+          </form>
+          <form id="institution-resume" class="federation-followup">
+            <label>Consultar un folio de mi institución<input name="folio" maxlength="19" autocomplete="off" autocapitalize="characters" required></label>
+            <button type="submit" class="quiet">Recuperar solicitud</button>
+          </form>
+          <div id="institution-request" class="federation-request" hidden>
+            <div class="section-heading">
+              <strong class="folio" id="institution-folio"></strong>
+              <button type="button" class="secondary" id="institution-copy">Copiar folio</button>
+            </div>
+            <p id="institution-state" class="hint"></p>
+            <button type="button" class="primary" id="institution-open" hidden>Consultar dato autorizado</button>
+            <div id="institution-result" class="result" hidden>
+              <strong id="institution-value"></strong>
+              <p id="institution-issuer" class="hint"></p>
+              <p id="institution-countdown" class="hint"></p>
+            </div>
+          </div>
+          <p id="institution-status" class="status" role="status"></p>
+        </section>
+        <section class="panel" aria-labelledby="holder-title" id="federation-holder">
+          <h3 id="holder-title">Titular</h3>
+          <p class="hint">Puedes entrar con tu correo y contraseña desde otro navegador, aunque no tengas el celular.</p>
+          <form id="holder-form">
+            <label>Folio que te dio la institución<input name="folio" maxlength="19" autocomplete="off" autocapitalize="characters" required></label>
+            <button type="submit" class="primary">Revisar solicitud</button>
+          </form>
+          <div id="holder-request" class="federation-request" hidden>
+            <h4 id="holder-institution"></h4>
+            <p id="holder-purpose" class="hint"></p>
+            <p id="holder-scope"></p>
+            <div id="holder-disclosure" class="result" hidden>
+              <strong id="holder-value"></strong>
+              <p id="holder-issuer" class="hint"></p>
+            </div>
+            <p id="holder-state" class="hint"></p>
+            <div class="actions">
+              <button type="button" class="primary" id="holder-approve" hidden>Autorizar solo este dato</button>
+              <button type="button" class="quiet" id="holder-decline" hidden>Cerrar sin compartir</button>
+              <button type="button" class="secondary" id="holder-revoke" hidden>Revocar acceso</button>
+            </div>
+          </div>
+          <p id="holder-status" class="status" role="status"></p>
+        </section>
+      </div>
     </section>
 
     <section id="prepare" class="layout" aria-labelledby="prepare-title" hidden>

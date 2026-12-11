@@ -1,4 +1,5 @@
 import { firebaseConfig } from './firebase-config.js';
+import { connectFederation, setFederationAccount } from './federation.js';
 
 const status = document.getElementById('vault-status');
 
@@ -21,6 +22,7 @@ async function startVault() {
   const app = firebase.initializeApp(firebaseConfig);
   const auth = accounts.initializeAuth(app, { persistence: accounts.inMemoryPersistence });
   const db = files.getFirestore(app);
+  connectFederation(db, files);
   const limitBytes = 6_000_000;
   const partSize = 420_000;
   const loginForm = byId('vault-login');
@@ -66,6 +68,7 @@ async function startVault() {
 
   function lockScreen() {
     activeUser = null;
+    setFederationAccount(null);
     listRevision += 1;
     clearTimeout(timeoutId);
     lockPreview();
@@ -183,6 +186,7 @@ async function startVault() {
       return;
     }
     activeUser = user;
+    setFederationAccount(user);
     signInView(user);
     refreshTimeout();
     refreshDocuments(user).catch((error) => { if (sameAccount(user)) showError(error); });

@@ -37,6 +37,19 @@ h3 { font-size: 1.05rem; }
 .vault-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; border-bottom: 1px solid var(--line); padding-block: .5rem; }
 .vault-file strong { overflow-wrap: anywhere; }
 .vault-file .quiet { color: #8b2929; }
+.federation-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .8rem; margin-bottom: .9rem; }
+.federation-heading h2 { margin-bottom: .25rem; }
+.federation-heading p { color: var(--muted); }
+.federation-mode { margin-bottom: .9rem; color: var(--muted); }
+#federation-workflow h3 { font-size: 1.2rem; }
+#federation-workflow form { margin-top: 1rem; }
+#federation-workflow select { display: block; width: 100%; margin-top: .35rem; min-height: 44px; border: 1px solid #a9bfd1; border-radius: 8px; background: #fafdff; color: #182f45; font: inherit; padding: .55rem .65rem; }
+.federation-followup { padding-top: .8rem; border-top: 1px solid var(--line); }
+.federation-request { display: grid; justify-items: start; gap: .6rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.federation-request h4, .federation-request .result { margin: 0; }
+.federation-request .result { width: 100%; }
+.folio { font: 700 1.1rem ui-monospace, monospace; letter-spacing: .03em; }
+.federation-single { grid-template-columns: minmax(0, 40rem); }
 a { color: var(--accent); font-weight: 650; text-underline-offset: .17em; }
 form { display: grid; gap: .9rem; }
 label { display: block; font-size: .95rem; font-weight: 650; }

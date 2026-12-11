@@ -1,10 +1,12 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function verifiedAccount() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
     function ownsVault(userId) {
-      return request.auth != null
-        && request.auth.uid == userId
-        && request.auth.token.email_verified == true;
+      return verifiedAccount() && request.auth.uid == userId;
     }
 
     match /vaults/{userId}/documents/{documentId} {
@@ -30,6 +32,115 @@ service cloud.firestore {
           && request.resource.data.bytes.size() > 0
           && request.resource.data.bytes.size() <= 420000
           && existsAfter(/databases/$(database)/documents/vaults/$(userId)/documents/$(documentId));
+      }
+    }
+
+    match /verifiedInstitutions/{userId} {
+      allow get: if ownsVault(userId);
+    }
+
+    match /verifiedIdentities/{userId} {
+      allow get: if ownsVault(userId);
+    }
+
+    function institution(userId) {
+      return get(/databases/$(database)/documents/verifiedInstitutions/$(userId)).data;
+    }
+
+    function federationRequest(folio) {
+      return get(/databases/$(database)/documents/verificationRequests/$(folio)).data;
+    }
+
+    function requestAfter(folio) {
+      return getAfter(/databases/$(database)/documents/verificationRequests/$(folio)).data;
+    }
+
+    function consentHolder(folio) {
+      return verifiedAccount()
+        && get(/databases/$(database)/documents/verificationConsents/$(folio)).data.holderUid == request.auth.uid;
+    }
+
+    function pending(data) {
+      return data.approvedAt == null
+        && request.time < data.requestedAt + duration.value(15, 'm');
+    }
+
+    function currentGrant(data) {
+      return data.approvedAt is timestamp
+        && data.revokedAt == null
+        && request.time < data.approvedAt + duration.value(10, 'm');
+    }
+
+    function requestingInstitution(data) {
+      return ownsVault(data.institutionUid) && institution(data.institutionUid).active == true;
+    }
+
+    function unchangedExcept(field) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field]);
+    }
+
+    match /verificationRequests/{folio} {
+      allow get: if requestingInstitution(resource.data)
+        || (verifiedAccount() && institution(resource.data.institutionUid).active == true && pending(resource.data))
+        || consentHolder(folio);
+
+      allow create: if validRequest(folio, request.resource.data);
+
+      allow update: if approvesRequest(folio)
+        || (consentHolder(folio) && currentGrant(resource.data) && unchangedExcept('revokedAt')
+          && request.resource.data.revokedAt == request.time)
+        || (requestingInstitution(resource.data) && currentGrant(resource.data) && resource.data.openedAt == null
+          && unchangedExcept('openedAt') && request.resource.data.openedAt == request.time);
+
+      function validRequest(id, data) {
+        return id.matches('^[A-HJ-NP-Z2-9]{12}$')
+          && data.keys().hasOnly(['institutionUid', 'organization', 'scope', 'purpose', 'requestedAt', 'approvedAt', 'revokedAt', 'openedAt'])
+          && requestingInstitution(data)
+          && data.organization == institution(data.institutionUid).name
+          && data.scope in ['adult', 'municipality', 'address']
+          && data.purpose in ['identity', 'replacement', 'address']
+          && data.requestedAt == request.time
+          && data.approvedAt == null && data.revokedAt == null && data.openedAt == null;
+      }
+
+      function approvesRequest(id) {
+        return verifiedAccount() && request.auth.uid != resource.data.institutionUid
+          && institution(resource.data.institutionUid).active == true && pending(resource.data)
+          && unchangedExcept('approvedAt') && request.resource.data.approvedAt == request.time
+          && getAfter(/databases/$(database)/documents/verificationConsents/$(id)).data.holderUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/verificationDisclosures/$(id)).data.approvedAt == request.time;
+      }
+    }
+
+    match /verificationConsents/{folio} {
+      allow get: if ownsVault(resource.data.holderUid);
+      allow create: if verifiedAccount()
+        && request.resource.data.keys().hasOnly(['holderUid'])
+        && request.resource.data.holderUid == request.auth.uid
+        && pending(federationRequest(folio)) && requestAfter(folio).approvedAt == request.time;
+    }
+
+    match /verificationDisclosures/{folio} {
+      allow get: if canReadDisclosure(folio);
+      allow create: if verifiedAccount() && validDisclosure(folio, request.resource.data);
+
+      function canReadDisclosure(id) {
+        let data = federationRequest(id);
+        return requestingInstitution(data) && currentGrant(data) && data.openedAt is timestamp;
+      }
+
+      function validDisclosure(id, data) {
+        let subject = get(/databases/$(database)/documents/verifiedIdentities/$(request.auth.uid)).data;
+        let evidence = subject.claims[data.scope];
+        return data.keys().hasOnly(['scope', 'value', 'issuer', 'verifiedAt', 'approvedAt'])
+          && data.scope == federationRequest(id).scope
+          && ((data.scope == 'adult' && data.value is bool) ||
+            (data.scope in ['municipality', 'address'] && data.value is string && data.value.size() > 0 && data.value.size() <= 300))
+          && data.value == evidence.value && data.issuer == evidence.issuer
+          && data.verifiedAt == evidence.verifiedAt && evidence.verifiedAt <= request.time
+          && evidence.validUntil is timestamp && evidence.validUntil >= request.time + duration.value(10, 'm')
+          && data.approvedAt == request.time && requestAfter(id).approvedAt == request.time
+          && getAfter(/databases/$(database)/documents/verificationConsents/$(id)).data.holderUid == request.auth.uid;
       }
     }
   }

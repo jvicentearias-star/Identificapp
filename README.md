@@ -21,6 +21,20 @@ Abre [Identificapp en localhost](http://127.0.0.1:8765/). La bóveda usa Firebas
 
 La sesión se guarda solo en memoria. Las reglas de Firestore limitan el acceso a la cuenta que guardó los archivos y exigen un correo confirmado. Si olvidas la contraseña, puedes recuperar el acceso mediante un enlace enviado a tu correo.
 
+## Red Federada de Verificación
+
+1. La institución habilitada elige un dato y un motivo. Su folio dura 15 minutos y permite abrir una solicitud sin buscar a nadie por nombre.
+2. El titular entra con correo y contraseña desde otro navegador, introduce el folio y revisa quién solicita el dato y cuál se compartirá.
+3. Al consentir, la institución puede consultar únicamente el dato indicado durante 10 minutos. El titular puede revocar ese permiso antes de que venza.
+
+En **Red Federada de Verificación**, pulsa **Probar con datos ficticios** para recorrer ambos papeles en la misma pantalla. En la demo, el acceso vence en 45 segundos y los cambios se borran al salir.
+
+### Instituciones y atributos acreditados
+
+En la instancia en línea, un administrador habilita la cuenta de cada institución en `verifiedInstitutions/<uid>` con `active` y `name`. Las cuentas de titulares tienen un registro `verifiedIdentities/<uid>` solo después de que un emisor confiable valida la evidencia. El registro contiene el mapa `claims`. Cada entrada (`adult`, `municipality` o `address`) contiene `value`, `issuer`, `verifiedAt` y `validUntil`. Usa fechas de Firestore. `adult` es un booleano y puede acreditar que la persona tiene o no 18 años o más. La vigencia que decida el emisor debe contemplar si ese resultado puede cambiar.
+
+Las reglas solo permiten que el titular lea sus atributos. La institución puede leer el dato exacto que recibió por consentimiento hasta que expire o se revoque el permiso. La comparación biométrica, la revisión asistida y la incorporación de emisores reales se configuran fuera de esta versión.
+
 ## Respaldo portátil y constancia de prueba
 
 1. En **Respaldo en archivo**, elige **Crear respaldo de ejemplo** para ver un documento ficticio. Descarga el archivo `.identificapp` y guarda su clave `IDA-…` aparte.
