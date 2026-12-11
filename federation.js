@@ -1,4 +1,4 @@
-import { createCloudFederation, createDemoFederation, scopes, purposes, readFolio, requestWindow } from './federation-api.js';
+import { createCloudFederation, createDemoFederation, isDocumentScope, scopes, purposes, readFolio, requestWindow } from './federation-api.js';
 
 const field = (id) => document.getElementById(id);
 const institutionStatus = field('institution-status');
@@ -13,6 +13,8 @@ let revision = 0;
 let institutionItem = null;
 let holderItem = null;
 let disclosure = null;
+let displayedFile = null;
+let listedDocuments = null;
 let loadingInstitution = false;
 let lastUpdate = 0;
 
@@ -84,11 +86,11 @@ function renderMode() {
   field('institution-name').textContent = context?.organization ?? '';
   field('federation-workflow').classList.toggle('federation-single', !demo);
   if (demo) {
-    status.textContent = 'Demostración con un titular y una institución ficticios. El acceso vence en 45 segundos.';
+    status.textContent = 'Demostración con una persona y un banco ficticios. El acceso vence en 45 segundos.';
   } else if (context?.organization) {
     status.textContent = 'Crea una solicitud para el trámite de la persona que estás atendiendo.';
   } else if (context) {
-    status.textContent = 'Introduce el folio de la institución para consultar y decidir qué dato compartes.';
+    status.textContent = 'Introduce el folio de la institución para revisar la solicitud y decidir qué compartes.';
   } else if (activeAccount) {
     status.textContent = 'Comprobando tu cuenta…';
   } else {
@@ -121,9 +123,12 @@ function renderInstitution() {
   const item = institutionItem;
   const state = item ? stateOf(item, actor().api.accessWindow) : '';
   const result = field('institution-result');
+  const documentRequest = isDocumentScope(item?.scope);
+  const openButton = field('institution-open');
   field('institution-request').hidden = !item;
-  field('institution-open').hidden = state !== 'approved' || Boolean(disclosure);
   if (state !== 'approved') disclosure = null;
+  openButton.hidden = state !== 'approved' || Boolean(disclosure);
+  openButton.textContent = documentRequest ? 'Consultar identificación autorizada' : 'Consultar dato autorizado';
   result.hidden = !disclosure;
   if (!item) {
     field('institution-folio').textContent = '';
@@ -132,15 +137,27 @@ function renderInstitution() {
     const descriptions = {
       pending: `Entregaste un folio para ${scopes[item.scope].toLowerCase()}. Esperando autorización del titular.`,
       approved: `El titular autorizó compartir ${scopes[item.scope].toLowerCase()}.`,
-      revoked: 'El titular revocó el acceso. El dato ya no está disponible.',
+      revoked: documentRequest ? 'El titular revocó el acceso. La identificación ya no está disponible.' : 'El titular revocó el acceso. El dato ya no está disponible.',
       expired: 'El plazo terminó. Para volver a consultar, genera otro folio.',
     };
     field('institution-folio').textContent = labelFolio(item.folio);
     field('institution-state').textContent = descriptions[state];
   }
-  field('institution-value').textContent = disclosure ? valueText(disclosure.value) : '';
-  field('institution-issuer').textContent = disclosure ? `Verificado por ${disclosure.issuer} el ${dateLabel.format(disclosure.verifiedAt)}.` : '';
+  const sample = disclosure?.sample;
+  const file = disclosure?.file ?? null;
+  field('institution-value').textContent = sample?.name ?? file?.name ?? (disclosure ? valueText(disclosure.value) : '');
+  field('institution-issuer').textContent = !disclosure ? '' : documentRequest
+    ? (sample ? 'Documento de demostración para cotejar con el expediente del banco.' : 'Copia aportada por el titular. Coteja su identidad y la vigencia con tus fuentes autorizadas.')
+    : `Verificado por ${disclosure.issuer} el ${dateLabel.format(disclosure.verifiedAt)}.`;
+  field('institution-reference').textContent = disclosure && documentRequest ? `Folio de esta consulta: ${labelFolio(item.folio)}` : '';
   field('institution-countdown').textContent = disclosure ? `Tiempo de acceso ${clockText(disclosure.approvedAt + actor().api.accessWindow - Date.now())}` : '';
+  field('institution-sample').hidden = !sample;
+  field('institution-sample-number').textContent = !sample ? '' : item.scope === 'passport' ? 'Referencia DEMO-PAS-01' : 'Referencia DEMO-IDE-01';
+  if (file !== displayedFile) {
+    displayedFile = file;
+    if (file) renderPreviews('institution-preview', [{ name: file.name, getFile: () => file }], { inlineOnly: true });
+    else clearPreview('institution-preview');
+  }
 }
 
 function renderHolder() {
@@ -150,11 +167,22 @@ function renderHolder() {
   const windowMs = actor().api?.accessWindow ?? 0;
   const state = item ? stateOf(item, windowMs) : '';
   const pending = state === 'pending';
-  const usable = Boolean(evidence?.validUntil >= Date.now() + windowMs);
+  const documentRequest = isDocumentScope(item?.scope);
+  const documents = summary?.documents;
+  const documentField = field('holder-document-field');
+  const documentSelect = field('holder-document');
+  if (documents !== listedDocuments) {
+    listedDocuments = documents;
+    documentSelect.replaceChildren(new Option('Elige un documento', ''), ...(documents ?? []).map((document) => new Option(document.name, document.id)));
+  }
+  documentField.hidden = !(pending && documentRequest && documents?.length);
+  const usable = documentRequest ? Boolean(documents?.length) : Boolean(evidence?.validUntil >= Date.now() + windowMs);
   const reviewable = pending && usable;
   field('holder-request').hidden = !item;
-  field('holder-disclosure').hidden = !(reviewable || summary?.mine);
-  field('holder-approve').hidden = !reviewable;
+  field('holder-disclosure').hidden = documentRequest || !(reviewable || summary?.mine);
+  const approveButton = field('holder-approve');
+  approveButton.hidden = !reviewable;
+  approveButton.textContent = documentRequest ? 'Autorizar esta identificación' : 'Autorizar solo este dato';
   field('holder-decline').hidden = !pending;
   field('holder-revoke').hidden = !(state === 'approved' && summary?.mine);
   field('holder-institution').textContent = item?.organization ?? '';
@@ -163,9 +191,11 @@ function renderHolder() {
   field('holder-value').textContent = evidence ? valueText(evidence.value) : '';
   field('holder-issuer').textContent = evidence ? `Verificado por ${evidence.issuer} el ${dateLabel.format(evidence.verifiedAt)}.` : '';
   const time = windowMs < 60_000 ? '45 segundos en esta demo' : '10 minutos';
+  const subject = documentRequest ? 'la identificación que elijas' : 'este dato';
+  const empty = documentRequest ? 'Primero guarda la identificación en tu bóveda.' : 'Tu cuenta necesita una acreditación vigente de este dato para poder compartirlo.';
   const text = {
-    pending: usable ? `Si autorizas, la institución podrá ver este dato durante ${time}.` : 'Tu cuenta necesita una acreditación vigente de este dato para poder compartirlo.',
-    approved: item?.openedAt ? 'La institución ya abrió la consulta. Aún puedes revocar el permiso.' : 'Autorizaste este dato. Puedes revocar el permiso mientras esté activo.',
+    pending: usable ? `El permiso se limita a ${subject} durante ${time}.` : empty,
+    approved: item?.openedAt ? 'La institución ya abrió la consulta. Aún puedes revocar el permiso.' : 'La consulta está autorizada. Puedes revocar el permiso mientras esté activo.',
     revoked: 'Revocaste el acceso de la institución.',
     expired: 'La solicitud o el permiso ya venció.',
   };
@@ -253,7 +283,7 @@ field('holder-approve').addEventListener('click', (event) => {
   const selected = holderItem;
   if (!selected) return;
   execute(holderStatus, event.currentTarget, async (job) => {
-    const item = await job.api.approve(job.context, selected);
+    const item = await job.api.approve(job.context, selected, field('holder-document').value);
     if (!sameFlow(job) || holderItem?.item.folio !== selected.item.folio) return;
     holderItem = item;
     renderHolder();
@@ -261,7 +291,7 @@ field('holder-approve').addEventListener('click', (event) => {
       institutionItem = { ...item.item };
       renderInstitution();
     }
-    setStatus(holderStatus, 'Solo se autorizó el dato que revisaste.');
+    setStatus(holderStatus, isDocumentScope(selected.item.scope) ? 'Autorizaste únicamente el documento que elegiste.' : 'Solo se autorizó el dato que revisaste.');
   });
 });
 
@@ -324,6 +354,10 @@ async function refreshInstitution() {
 }
 
 setInterval(() => {
+  if (disclosure?.file && field('federation').hidden) {
+    disclosure = null;
+    renderInstitution();
+  }
   if (field('federation').hidden) return;
   renderInstitution();
   renderHolder();

@@ -71,10 +71,15 @@
       <header class="federation-heading">
         <div>
           <h2 id="federation-title">Red Federada de Verificación</h2>
-          <p>Comparte con una institución un dato acreditado para un trámite concreto.</p>
+          <p>Autoriza a una institución a consultar una identificación o un dato para un trámite concreto.</p>
         </div>
         <button type="button" class="secondary" id="federation-demo" aria-pressed="false">Probar con datos ficticios</button>
       </header>
+      <details class="federation-language">
+        <summary>Mostrar al banco en otro idioma</summary>
+        <p lang="en">My phone and documents were stolen. Could you help me verify my identity? If your bank supports Identificapp, please create a request code. I can authorize temporary access to an identity document.</p>
+        <p lang="ru">У меня украли телефон и документы. Помогите мне, пожалуйста, подтвердить личность. Если ваш банк работает с Identificapp, создайте код запроса. Я могу временно открыть доступ к документу, удостоверяющему личность.</p>
+      </details>
       <p class="federation-mode" id="federation-mode" role="status"></p>
       <button type="button" class="primary" id="federation-login" hidden>Ir a mi bóveda para iniciar sesión</button>
       <div class="layout" id="federation-workflow" hidden>
@@ -82,8 +87,10 @@
           <h3 id="institution-title">Institución</h3>
           <p id="institution-name" class="hint"></p>
           <form id="institution-form">
-            <label>Dato solicitado
+            <label>Prueba solicitada
               <select name="scope" required>
+                <option value="passport">Pasaporte</option>
+                <option value="nationalId">Credencial de identidad (INE u otra)</option>
                 <option value="adult">Mayoría de edad (18 años o más)</option>
                 <option value="municipality">Municipio de residencia</option>
                 <option value="address">Domicilio comprobado</option>
@@ -91,6 +98,7 @@
             </label>
             <label>Motivo de la solicitud
               <select name="purpose" required>
+                <option value="bankIdentity">Acreditar identidad ante el banco</option>
                 <option value="identity">Verificar identidad para un trámite</option>
                 <option value="replacement">Apoyar la reposición de una identificación</option>
                 <option value="address">Comprobar domicilio</option>
@@ -112,7 +120,17 @@
             <div id="institution-result" class="result" hidden>
               <strong id="institution-value"></strong>
               <p id="institution-issuer" class="hint"></p>
+              <p id="institution-reference" class="hint"></p>
               <p id="institution-countdown" class="hint"></p>
+              <div id="institution-sample" class="identity-sample" hidden>
+                <div class="identity-sample-icon" aria-hidden="true">ID</div>
+                <div>
+                  <p class="hint">IDENTIFICACIÓN FICTICIA</p>
+                  <strong>Ana Viajera</strong>
+                  <p id="institution-sample-number"></p>
+                </div>
+              </div>
+              <div id="institution-preview" class="document-preview" hidden></div>
             </div>
           </div>
           <p id="institution-status" class="status" role="status"></p>
@@ -128,6 +146,9 @@
             <h4 id="holder-institution"></h4>
             <p id="holder-purpose" class="hint"></p>
             <p id="holder-scope"></p>
+            <label id="holder-document-field" hidden>Documento de tu bóveda
+              <select id="holder-document" required></select>
+            </label>
             <div id="holder-disclosure" class="result" hidden>
               <strong id="holder-value"></strong>
               <p id="holder-issuer" class="hint"></p>

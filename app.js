@@ -89,7 +89,7 @@ async function previewType(file) {
   return file.type === 'text/plain' ? 'text/plain' : null;
 }
 
-function renderPreviews(panelId, entries) {
+function renderPreviews(panelId, entries, { inlineOnly = false } = {}) {
   clearPreview(panelId);
   if (!entries.length) return;
 
@@ -141,8 +141,8 @@ function renderPreviews(panelId, entries) {
         const frame = document.createElement('iframe');
         frame.className = 'preview-pdf';
         frame.title = `Vista previa de ${entry.name}`;
-        frame.src = previewUrl;
-        media.replaceChildren(open, frame);
+        frame.src = inlineOnly ? `${previewUrl}#toolbar=0` : previewUrl;
+        media.replaceChildren(...(inlineOnly ? [frame] : [open, frame]));
       } else {
         const image = document.createElement('img');
         image.className = 'preview-image';
