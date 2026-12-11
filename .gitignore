@@ -2,3 +2,7 @@
 .env
 .env.*
 *.identificapp
+dist/
+.firebase/
+firebase-debug.log
+firestore-debug.log

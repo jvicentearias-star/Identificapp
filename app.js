@@ -192,6 +192,7 @@ function setView(id) {
   clearPrepared();
   clearPreview('selected-preview');
   clearRecovered();
+  clearPreview('vault-preview');
   for (const form of document.querySelectorAll('form')) form.reset();
   for (const status of document.querySelectorAll('.status')) showStatus(status, '');
   byId('verification').hidden = true;

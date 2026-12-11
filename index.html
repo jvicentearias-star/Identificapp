@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="demo.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="vault.js" type="module"></script>
 </head>
 <body>
   <header class="topbar">
@@ -16,16 +17,56 @@
   <main class="wrap">
     <header class="intro">
       <h1>Identifícate sin documentos físicos</h1>
-      <p>Ten a la mano copias de tu INE, pasaporte y otras identificaciones. Si te las roban, las pierdes o se dañan, abre tus copias desde otro equipo con tu respaldo cifrado y tu clave.</p>
+      <p>Guarda copias de tu INE, pasaporte y otras identificaciones en tu bóveda. Si las pierdes, entra desde otro equipo con tu correo y tu contraseña.</p>
     </header>
 
     <nav class="nav" aria-label="Respaldo de identidad">
-      <button type="button" data-view="prepare" aria-pressed="true" aria-controls="prepare">Preparar respaldo</button>
-      <button type="button" data-view="recover" aria-pressed="false" aria-controls="recover">Recuperar documentos</button>
+      <button type="button" data-view="vault" aria-pressed="true" aria-controls="vault">Mi bóveda</button>
+      <button type="button" data-view="prepare" aria-pressed="false" aria-controls="prepare">Respaldo en archivo</button>
+      <button type="button" data-view="recover" aria-pressed="false" aria-controls="recover">Abrir archivo</button>
       <button type="button" data-view="verify" aria-pressed="false" aria-controls="verify">Verificar constancia</button>
     </nav>
 
-    <section id="prepare" class="layout" aria-labelledby="prepare-title">
+    <section id="vault" class="layout" aria-labelledby="vault-title">
+      <div class="panel">
+        <h2 id="vault-title">Mi bóveda en línea</h2>
+        <p id="vault-status" class="status" role="status">Conectando la bóveda…</p>
+        <form id="vault-login" hidden>
+          <label>Correo electrónico<input name="email" type="email" autocomplete="username" required></label>
+          <label>Contraseña<input id="vault-password" name="password" type="password" autocomplete="current-password" maxlength="128" required aria-describedby="vault-password-help"></label>
+          <p class="hint" id="vault-password-help">Al crear una cuenta, elige una frase de al menos 15 caracteres que puedas recordar.</p>
+          <div class="actions">
+            <button type="submit" class="primary" value="login">Iniciar sesión</button>
+            <button type="submit" class="secondary" value="signup">Crear cuenta</button>
+            <button type="button" class="quiet" id="vault-reset-password">Olvidé mi contraseña</button>
+          </div>
+        </form>
+        <div id="vault-account" hidden>
+          <div class="section-heading">
+            <p id="vault-email" class="hint"></p>
+            <button type="button" class="secondary" id="vault-sign-out">Cerrar sesión</button>
+          </div>
+          <form id="vault-upload">
+            <label>Agregar identificaciones<input id="vault-files" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple required aria-describedby="vault-file-help"></label>
+            <p class="hint" id="vault-file-help">PDF, JPG o PNG. Hasta 6 MB por documento.</p>
+            <button type="submit" class="primary">Guardar en mi bóveda</button>
+          </form>
+          <div class="section-heading vault-section">
+            <h3>Mis documentos</h3>
+            <button type="button" class="quiet" id="vault-refresh">Actualizar</button>
+          </div>
+          <p id="vault-empty" class="hint" hidden>Aún no hay documentos guardados.</p>
+          <ul id="vault-documents" class="files vault-files"></ul>
+          <div class="document-preview" id="vault-preview" hidden></div>
+        </div>
+      </div>
+      <aside class="panel contrast">
+        <h2>Accede desde un equipo prestado</h2>
+        <p>Confirma tu correo al crear la cuenta. Para entrar después, usa tu correo y tu contraseña. Si usas un equipo prestado, cierra sesión al terminar.</p>
+      </aside>
+    </section>
+
+    <section id="prepare" class="layout" aria-labelledby="prepare-title" hidden>
       <div class="panel">
         <h2 id="prepare-title">¿Qué quieres respaldar?</h2>
         <form id="prepare-form">
@@ -125,7 +166,7 @@
         </div>
       </aside>
     </section>
-    <footer class="hint">Tus documentos se procesan dentro del navegador. La aceptación de una copia depende de quien la solicita.</footer>
+    <footer class="hint">La aceptación de una copia depende de quien la solicita.</footer>
   </main>
 </body>
 </html>

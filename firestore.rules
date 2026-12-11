@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownsVault(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    match /vaults/{userId}/documents/{documentId} {
+      allow read, delete: if ownsVault(userId);
+      allow create: if ownsVault(userId) && validDocument(request.resource.data);
+
+      function validDocument(data) {
+        return data.keys().hasAll(['name', 'type', 'size', 'chunks', 'createdAt'])
+          && data.keys().hasOnly(['name', 'type', 'size', 'chunks', 'createdAt'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 180
+          && data.type in ['application/pdf', 'image/jpeg', 'image/png']
+          && data.size is int && data.size > 0 && data.size <= 6000000
+          && data.chunks is int && data.chunks > 0 && data.chunks <= 15
+          && data.createdAt == request.time;
+      }
+
+      match /parts/{partId} {
+        allow read, delete: if ownsVault(userId);
+        allow create: if ownsVault(userId)
+          && partId.matches('^(0[0-9]|1[0-4])$')
+          && request.resource.data.keys().hasOnly(['bytes'])
+          && request.resource.data.bytes is bytes
+          && request.resource.data.bytes.size() > 0
+          && request.resource.data.bytes.size() <= 420000
+          && existsAfter(/databases/$(database)/documents/vaults/$(userId)/documents/$(documentId));
+      }
+    }
+  }
+}
