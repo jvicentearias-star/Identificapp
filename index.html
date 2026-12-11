@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Respalda tus documentos de identidad y recupéralos en caso de pérdida, robo o daño.">
+  <title>Identificapp | Respaldo de identidad</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="demo.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap brand"><span class="brand-mark" aria-hidden="true">i</span> Identificapp</div>
+  </header>
+  <main class="wrap">
+    <header class="intro">
+      <h1>Identifícate sin documentos físicos</h1>
+      <p>Ten a la mano copias de tu INE, pasaporte y otras identificaciones. Si te las roban, las pierdes o se dañan, abre tus copias desde otro equipo con tu respaldo cifrado y tu clave.</p>
+    </header>
+
+    <nav class="nav" aria-label="Respaldo de identidad">
+      <button type="button" data-view="prepare" aria-pressed="true" aria-controls="prepare">Preparar respaldo</button>
+      <button type="button" data-view="recover" aria-pressed="false" aria-controls="recover">Recuperar documentos</button>
+      <button type="button" data-view="verify" aria-pressed="false" aria-controls="verify">Verificar constancia</button>
+    </nav>
+
+    <section id="prepare" class="layout" aria-labelledby="prepare-title">
+      <div class="panel">
+        <h2 id="prepare-title">¿Qué quieres respaldar?</h2>
+        <form id="prepare-form">
+          <label>Documentos de identidad
+            <input id="documents" type="file" accept=".pdf,.jpg,.jpeg,.png" multiple required aria-describedby="accepted">
+          </label>
+          <p class="hint" id="accepted">PDF, JPG o PNG. Hasta 8 documentos y 24 MB en total.</p>
+          <div class="document-preview" id="selected-preview" hidden></div>
+          <label>Contacto de emergencia <span class="hint">(opcional)</span>
+            <input name="contact" maxlength="180" placeholder="Nombre y una forma de localizarlo">
+          </label>
+          <label>Frase de acceso personal <span class="hint">(opcional)</span>
+            <input name="phrase" type="password" minlength="15" maxlength="128" autocomplete="new-password" spellcheck="false" aria-describedby="phrase-help">
+          </label>
+          <p class="hint" id="phrase-help">Usa varias palabras fáciles de recordar, con al menos 15 caracteres. Si dejas el campo vacío, generamos una clave.</p>
+          <div class="actions">
+            <button type="submit" class="primary" id="create">Crear respaldo cifrado</button>
+            <button type="button" class="secondary" id="create-demo">Crear respaldo de ejemplo</button>
+          </div>
+        </form>
+        <p class="status" id="prepare-status" role="status"></p>
+      </div>
+      <aside class="panel contrast" aria-labelledby="keep-title">
+        <h2 id="keep-title">Guarda tu respaldo en un lugar accesible</h2>
+        <p>Procura poder obtener el archivo aunque pierdas el teléfono o la computadora. Si usas una clave generada, guárdala por separado.</p>
+        <div id="bundle" hidden>
+          <div id="generated-key">
+            <label>Clave de recuperación
+              <input id="export-key" readonly spellcheck="false" aria-describedby="key-help">
+            </label>
+            <p class="hint" id="key-help">Cada clave generada abre únicamente el respaldo correspondiente.</p>
+          </div>
+          <p class="hint" id="personal-key" hidden>Abre este respaldo con la frase de acceso que elegiste.</p>
+          <div class="actions">
+            <button type="button" class="secondary" id="copy-key">Copiar clave</button>
+            <button type="button" class="primary" id="download-bundle">Descargar respaldo</button>
+            <button type="button" class="quiet" id="hide-key">Cerrar respaldo</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section id="recover" class="layout" aria-labelledby="recover-title" hidden>
+      <div class="panel">
+        <h2 id="recover-title">Abre tu respaldo</h2>
+        <form id="recover-form">
+          <label>Archivo de respaldo (.identificapp)
+            <input id="backup-file" type="file" accept=".identificapp" required>
+          </label>
+          <label>Frase de acceso o clave de recuperación
+            <input id="recovery-key" type="password" maxlength="128" autocomplete="off" required>
+          </label>
+          <button type="submit" class="primary" id="unlock">Recuperar documentos</button>
+        </form>
+        <p class="status" id="recover-status" role="status"></p>
+        <div id="restored" hidden>
+          <div class="section-heading"><h3>Documentos recuperados</h3><button type="button" class="quiet" id="lock">Cerrar respaldo</button></div>
+          <ul id="recovered-files" class="files"></ul>
+          <div class="document-preview" id="recovered-preview" hidden></div>
+          <p id="recovered-contact" class="contact" hidden></p>
+        </div>
+      </div>
+      <aside class="panel contrast" aria-labelledby="help-title">
+        <h2 id="help-title">Apoyo si pierdes tu identificación</h2>
+        <ul class="guide">
+          <li>Si no tienes acceso a tu archivo, pídeselo a la persona de confianza con quien lo guardaste.</li>
+          <li>Contacta a quien emitió el documento para consultar el trámite de reposición.</li>
+          <li>Si perdiste tarjetas, contacta a tu banco por sus canales oficiales.</li>
+        </ul>
+        <div class="resource-links">
+          <a href="https://www.ine.mx/reporte-por-robo-extravio-credencial/" target="_blank" rel="noreferrer">Reportar el robo o extravío de tu INE</a>
+          <a href="https://www.gob.mx/sre/acciones-y-programas/robo-de-documentos-de-viaje-8044" target="_blank" rel="noreferrer">Consultar ayuda consular si estás de viaje</a>
+        </div>
+      </aside>
+    </section>
+
+    <section id="verify" class="layout" aria-labelledby="verify-title" hidden>
+      <div class="panel">
+        <h2 id="verify-title">Verifica una constancia firmada</h2>
+        <p class="intro-copy">Comprueba la firma del emisor de prueba y que el archivo presentado sea exactamente el que figura en la constancia.</p>
+        <form id="verify-form">
+          <label>Constancia firmada (.json)<input id="credential-file" type="file" accept=".json" required></label>
+          <label>Documento asociado<input id="proof-file" type="file" required></label>
+          <div class="actions">
+            <button type="submit" class="primary" id="verify-submit">Verificar firma y documento</button>
+            <button type="button" class="secondary" id="verify-demo">Probar con un ejemplo</button>
+          </div>
+        </form>
+        <div id="verification" class="result" role="status" hidden></div>
+      </div>
+      <aside class="panel contrast" aria-labelledby="issuer-title">
+        <h2 id="issuer-title">Emisor de prueba</h2>
+        <p>La constancia de muestra corresponde a una persona ficticia. Las identificaciones que agregues a tu respaldo se conservan como copias personales.</p>
+        <div class="actions">
+          <button type="button" class="secondary" id="demo-credential">Descargar constancia de prueba</button>
+          <button type="button" class="secondary" id="demo-document">Descargar documento de prueba</button>
+        </div>
+      </aside>
+    </section>
+    <footer class="hint">Tus documentos se procesan dentro del navegador. La aceptación de una copia depende de quien la solicita.</footer>
+  </main>
+</body>
+</html>
