@@ -41,6 +41,13 @@ h3 { font-size: 1.05rem; }
 .federation-heading h2 { margin-bottom: .25rem; }
 .federation-heading p { color: var(--muted); }
 .federation-mode { margin-bottom: .9rem; color: var(--muted); }
+.federation-language { margin-bottom: .85rem; color: var(--muted); }
+.federation-language summary { cursor: pointer; font-size: .9rem; font-weight: 650; }
+.federation-language p { max-width: 72ch; margin-top: .55rem; font-size: .9rem; }
+#holder-document-field { width: 100%; }
+#institution-preview, .identity-sample { margin-top: .65rem; }
+.identity-sample { display: flex; align-items: center; gap: .85rem; padding: .75rem; border: 1px dashed #779aa9; border-radius: 8px; background: #f7fbff; }
+.identity-sample-icon { display: grid; place-items: center; flex: none; min-width: 50px; height: 56px; border-radius: 6px; color: #194573; background: #dcecf8; font-weight: 750; }
 #federation-workflow h3 { font-size: 1.2rem; }
 #federation-workflow form { margin-top: 1rem; }
 #federation-workflow select { display: block; width: 100%; margin-top: .35rem; min-height: 44px; border: 1px solid #a9bfd1; border-radius: 8px; background: #fafdff; color: #182f45; font: inherit; padding: .55rem .65rem; }

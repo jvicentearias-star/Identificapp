@@ -10,7 +10,8 @@ service cloud.firestore {
     }
 
     match /vaults/{userId}/documents/{documentId} {
-      allow read, delete: if ownsVault(userId);
+      allow list, delete: if ownsVault(userId);
+      allow get: if ownsVault(userId) || canReadSharedDocument(userId, documentId);
       allow create: if ownsVault(userId) && validDocument(request.resource.data);
 
       function validDocument(data) {
@@ -24,7 +25,8 @@ service cloud.firestore {
       }
 
       match /parts/{partId} {
-        allow read, delete: if ownsVault(userId);
+        allow list, delete: if ownsVault(userId);
+        allow get: if ownsVault(userId) || canReadSharedDocument(userId, documentId);
         allow create: if ownsVault(userId)
           && partId.matches('^(0[0-9]|1[0-4])$')
           && request.resource.data.keys().hasOnly(['bytes'])
@@ -32,6 +34,12 @@ service cloud.firestore {
           && request.resource.data.bytes.size() > 0
           && request.resource.data.bytes.size() <= 420000
           && existsAfter(/databases/$(database)/documents/vaults/$(userId)/documents/$(documentId));
+      }
+
+      match /grants/{institutionUid} {
+        allow create: if validDocumentGrant(userId, documentId, institutionUid);
+        allow update: if validDocumentGrant(userId, documentId, institutionUid)
+          && !currentGrant(federationRequest(resource.data.folio));
       }
     }
 
@@ -53,6 +61,36 @@ service cloud.firestore {
 
     function requestAfter(folio) {
       return getAfter(/databases/$(database)/documents/verificationRequests/$(folio)).data;
+    }
+
+    function documentScope(scope) {
+      return scope in ['passport', 'nationalId'];
+    }
+
+    function documentGrant(owner, documentId, bank) {
+      return /databases/$(database)/documents/vaults/$(owner)/documents/$(documentId)/grants/$(bank);
+    }
+
+    function canReadSharedDocument(owner, documentId) {
+      return verifiedAccount()
+        && exists(/databases/$(database)/documents/vaults/$(owner)/documents/$(documentId))
+        && sharedDocumentIsOpen(get(documentGrant(owner, documentId, request.auth.uid)).data.folio);
+    }
+
+    function sharedDocumentIsOpen(folio) {
+      let item = federationRequest(folio);
+      return requestingInstitution(item) && currentGrant(item) && item.openedAt is timestamp && documentScope(item.scope);
+    }
+
+    function validDocumentGrant(owner, documentId, bank) {
+      let folio = request.resource.data.folio;
+      let item = federationRequest(folio);
+      let disclosure = getAfter(/databases/$(database)/documents/verificationDisclosures/$(folio)).data;
+      return ownsVault(owner) && request.resource.data.keys().hasOnly(['folio'])
+        && item.institutionUid == bank && documentScope(item.scope) && pending(item)
+        && requestAfter(folio).approvedAt == request.time
+        && disclosure.documentId == documentId && disclosure.holderUid == owner
+        && disclosure.approvedAt == request.time;
     }
 
     function consentHolder(folio) {
@@ -97,8 +135,8 @@ service cloud.firestore {
           && data.keys().hasOnly(['institutionUid', 'organization', 'scope', 'purpose', 'requestedAt', 'approvedAt', 'revokedAt', 'openedAt'])
           && requestingInstitution(data)
           && data.organization == institution(data.institutionUid).name
-          && data.scope in ['adult', 'municipality', 'address']
-          && data.purpose in ['identity', 'replacement', 'address']
+          && data.scope in ['passport', 'nationalId', 'adult', 'municipality', 'address']
+          && data.purpose in ['bankIdentity', 'identity', 'replacement', 'address']
           && data.requestedAt == request.time
           && data.approvedAt == null && data.revokedAt == null && data.openedAt == null;
       }
@@ -122,25 +160,40 @@ service cloud.firestore {
 
     match /verificationDisclosures/{folio} {
       allow get: if canReadDisclosure(folio);
-      allow create: if verifiedAccount() && validDisclosure(folio, request.resource.data);
+      allow create: if verifiedAccount() && validConsent(folio, request.resource.data)
+        && (documentScope(request.resource.data.scope)
+          ? validDocumentDisclosure(folio, request.resource.data)
+          : validDisclosure(request.resource.data));
 
       function canReadDisclosure(id) {
         let data = federationRequest(id);
         return requestingInstitution(data) && currentGrant(data) && data.openedAt is timestamp;
       }
 
-      function validDisclosure(id, data) {
+      function validConsent(id, data) {
+        return data.scope == federationRequest(id).scope
+          && data.approvedAt == request.time && requestAfter(id).approvedAt == request.time
+          && getAfter(/databases/$(database)/documents/verificationConsents/$(id)).data.holderUid == request.auth.uid;
+      }
+
+      function validDocumentDisclosure(id, data) {
+        let bank = federationRequest(id).institutionUid;
+        return data.keys().hasOnly(['scope', 'holderUid', 'documentId', 'approvedAt'])
+          && data.holderUid == request.auth.uid
+          && data.documentId is string && data.documentId.matches('^[A-Za-z0-9_-]{1,128}$')
+          && exists(/databases/$(database)/documents/vaults/$(data.holderUid)/documents/$(data.documentId))
+          && getAfter(documentGrant(data.holderUid, data.documentId, bank)).data.folio == id;
+      }
+
+      function validDisclosure(data) {
         let subject = get(/databases/$(database)/documents/verifiedIdentities/$(request.auth.uid)).data;
         let evidence = subject.claims[data.scope];
         return data.keys().hasOnly(['scope', 'value', 'issuer', 'verifiedAt', 'approvedAt'])
-          && data.scope == federationRequest(id).scope
           && ((data.scope == 'adult' && data.value is bool) ||
             (data.scope in ['municipality', 'address'] && data.value is string && data.value.size() > 0 && data.value.size() <= 300))
           && data.value == evidence.value && data.issuer == evidence.issuer
           && data.verifiedAt == evidence.verifiedAt && evidence.verifiedAt <= request.time
-          && evidence.validUntil is timestamp && evidence.validUntil >= request.time + duration.value(10, 'm')
-          && data.approvedAt == request.time && requestAfter(id).approvedAt == request.time
-          && getAfter(/databases/$(database)/documents/verificationConsents/$(id)).data.holderUid == request.auth.uid;
+          && evidence.validUntil is timestamp && evidence.validUntil >= request.time + duration.value(10, 'm');
       }
     }
   }
